@@ -88,6 +88,31 @@ implementation, and this is the place that claim gets checked rather than
 assumed. Jackson can additionally be configured to reject duplicates outright;
 Greyson cannot.
 
+### Documents as graphs
+
+`graph/JsonTreeTest` turns a document into a graph of the
+[graph](https://github.com/ralfspoeth/graph) library: one node per position, an
+edge from each object or array to each child, labeled with the member name or
+the index. `JsonTree` needs only two functions per parser: an array's elements
+and an object's members, so the same code runs with all three, and the test
+checks that they give the same graph.
+
+Here the three are not rivals but interchangeable, and that is the point: the
+graph answers the usual questions the same way whatever the parser: the parent
+of a node, the steps from the root, the leaves, the document level by level. Its
+path patterns work as a small JSONPath, with a syntax for steps such as
+`-[member: deps]-> -[index: *]->` and for nodes such as `(= 6)` or `(array)`:
+
+```
+-[member: deps]-> -[index: *]-> -[member: version]-> (= 6) <-[member: version]- -[member: name]->
+```
+
+finds the names of the dependencies in version 6: down to each version, a check,
+and up again. Nodes compare by identity, so the two `1`s of the document stay
+two nodes, which value-based node types would merge. Each node holds the
+parser's own node, so its API stays at hand, and the graph holds enough to
+rebuild the document: `roundTrip` gets back a Greyson value equal to the original.
+
 ## Running it
 
 ```sh
@@ -95,6 +120,6 @@ cd greyson-competition
 mvn test
 ```
 
-Bump `<jackson.version>`, `gson.version` and `greyson.version`
+Bump `<jackson.version>`, `gson.version`, `greyson.version` and `graph.version`
 in `pom.xml` to whatever Jackson, Gson and Greyson release you want to
 compare against.
